@@ -146,21 +146,18 @@ class VisualGridHuntGame:
 class GridGameGUI:
     """Tkinter wrapper that dynamically scales cell sizes to keep larger grids on screen."""
 
-    def __init__(self, root, width=10, height=10, num_food=12, num_opponents=2, walls=None, use_model_based=True):
+    def __init__(self, root, width=10, height=10, num_food=12, num_opponents=2, walls=None, use_model_based=False):
         self.root = root
         self.root.title("IT3012 - Scalable Multi-Agent Grid Hunt")
 
         self.env = VisualGridHuntGame(width=width, height=height, num_food=num_food, num_opponents=num_opponents,
                                       custom_walls=walls)
         
-        # Step 1.3: The Model-Based Agent (Memory & State)
-        # Toggle between SimpleReflexAgent and ModelBasedAgent for comparison
-        if use_model_based:
-            self.agent = ModelBasedAgent()
-            self.agent_type = "Model-Based Agent (WITH Memory)"
-        else:
-            self.agent = SimpleReflexAgent()
-            self.agent_type = "Simple Reflex Agent (NO Memory)"
+        # Step 1.3: Integrating A* into the Agent's Decision Loop
+        # Use the SearchAgent for optimized pathfinding in the visual environment.
+        self.agent = SearchAgent()
+        self.agent.active_algo = 'AStar'
+        self.agent_type = "SearchAgent (A*)"
 
         # Dynamically calculate cell size so the total canvas fits nicely within a 600x600 window ceiling
         max_canvas_dim = 600

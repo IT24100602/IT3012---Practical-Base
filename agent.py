@@ -1,5 +1,6 @@
 # agent.py
 import heapq
+import math
 import random
 from collections import deque
 
@@ -92,14 +93,27 @@ class SearchAgent:
                 'BFS': self.bfs_search,
                 'DFS': self.dfs_search,
                 'UCS': self.ucs_search,
+                'AStar': self.astar_search,
             }
             search_fn = algo_map.get(self.active_algo, self.bfs_search)
-            self.plan = search_fn(start_pos, tuple(nearest_food), walls, grid_size) or []
+
+            if self.active_algo == 'AStar':
+                self.plan = search_fn(start_pos, tuple(nearest_food), walls, grid_size, heuristic_type='manhattan') or []
+            else:
+                self.plan = search_fn(start_pos, tuple(nearest_food), walls, grid_size) or []
 
         if not self.plan:
             return 'Up'
 
         return self.plan.pop(0)
+
+    def manhattan_distance(self, pos, goal):
+        """Return the Manhattan heuristic h(n) = |x1 - x2| + |y1 - y2|."""
+        return abs(pos[0] - goal[0]) + abs(pos[1] - goal[1])
+
+    def euclidean_distance(self, pos, goal):
+        """Return the Euclidean heuristic h(n) = sqrt((x1 - x2)^2 + (y1 - y2)^2)."""
+        return math.sqrt((pos[0] - goal[0]) ** 2 + (pos[1] - goal[1]) ** 2)
 
     def _in_bounds(self, pos, grid_size):
         width, height = grid_size
@@ -205,5 +219,49 @@ class SearchAgent:
                 parent[next_pos] = (current, action)
                 heapq.heappush(frontier, (next_cost, next_pos))
                 reached.add(next_pos)
+
+        return None
+
+    def astar_search(self, start_pos, goal_pos, walls, grid_size, heuristic_type='manhattan'):
+        """A* search using f(n) = g(n) + h(n)."""
+        walls = set(walls)
+        if start_pos == goal_pos:
+            return []
+
+        frontier = []
+        reached_states = set()
+
+        if heuristic_type == 'euclidean':
+            heuristic_fn = self.euclidean_distance
+        else:
+            heuristic_fn = self.manhattan_distance
+
+        h_start = heuristic_fn(start_pos, goal_pos)
+        heapq.heappush(frontier, (h_start, 0, start_pos, []))
+
+        while frontier:
+            f_cost, g_cost, current_pos, path_taken = heapq.heappop(frontier)
+            if current_pos == goal_pos:
+                return path_taken
+
+            if current_pos in reached_states:
+                continue
+            reached_states.add(current_pos)
+
+            for action, (dx, dy) in self.ACTIONS:
+                next_pos = (current_pos[0] + dx, current_pos[1] + dy)
+
+                if not self._in_bounds(next_pos, grid_size):
+                    continue
+                if next_pos in walls:
+                    continue
+                if next_pos in reached_states:
+                    continue
+
+                new_g = g_cost + 1
+                new_h = heuristic_fn(next_pos, goal_pos)
+                new_f = new_g + new_h
+                next_path = path_taken + [action]
+                heapq.heappush(frontier, (new_f, new_g, next_pos, next_path))
 
         return None
