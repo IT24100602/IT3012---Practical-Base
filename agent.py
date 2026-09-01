@@ -4,6 +4,8 @@ import math
 import random
 from collections import deque
 
+from logic_engine import KnowledgeBase
+
 
 class GreedyGridAgent:
     """A simple agent that tries to move around systematically to clear the grid."""
@@ -76,6 +78,9 @@ class SearchAgent:
     def __init__(self):
         self.plan = []
         self.active_algo = 'BFS'
+        self.kb = KnowledgeBase()
+        self.kb.tell_rule(['TargetVisible', 'HasDust'], 'SafeToEngage')
+        self.kb.tell_rule(['SafeToEngage', 'BloodseekerMissing'], 'Retreat')
 
     def sense_and_act(self, percept):
         """Plan a route to the nearest food pellet, then execute one action at a time."""
@@ -256,6 +261,15 @@ class SearchAgent:
                 if next_pos in walls:
                     continue
                 if next_pos in reached_states:
+                    continue
+
+                self.kb.clear_facts()
+                self.kb.tell_fact('TargetVisible')
+                self.kb.tell_fact('HasDust')
+                self.kb.tell_fact('BloodseekerMissing')
+                self.kb.forward_chain()
+
+                if 'Retreat' in self.kb.facts:
                     continue
 
                 new_g = g_cost + 1
