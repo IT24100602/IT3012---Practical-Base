@@ -77,6 +77,9 @@ class VisualGridHuntGame:
         return {
             'agent_pos': tuple(self.agent_pos),  # Include for model-based agents (Step 1.3)
             'facing': self.facing,  # Include facing for agent to know orientation
+            'grid_size': (self.width, self.height),  # Step 1.1: Exposing the World Model
+            'walls': list(self.walls),  # Expose the full wall map for planning/search
+            'all_food': list(self.food_positions),  # Expose all known food positions globally
             'wall_ahead': not ahead_in_bounds or ahead_pos in self.walls,
             'food_here': tuple(self.agent_pos) in self.food_positions,
             'food_ahead': ahead_in_bounds and ahead_pos in self.food_positions,
