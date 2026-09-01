@@ -35,6 +35,22 @@ class VisualGridHuntGame:
             if tuple(op_pos) != (0, 0) and tuple(op_pos) not in self.walls and tuple(op_pos) not in self.food_positions:
                 self.opponents.append(op_pos)
 
+        # Step 2.3: Modifying Action Execution & Visual Rendering (execute_action & draw_grid)
+        # Initialize toxic traps collection
+        self.toxic_traps = set()
+        excluded_positions = {(0, 0)}
+        excluded_positions.update(self.walls)
+        excluded_positions.update(self.food_positions)
+        excluded_positions.update(tuple(op) for op in self.opponents)
+        
+        available_positions = [
+            (x, y) for x in range(self.width) for y in range(self.height)
+            if (x, y) not in excluded_positions
+        ]
+        num_traps = min(4, len(available_positions))
+        if available_positions:
+            self.toxic_traps = set(random.sample(available_positions, num_traps))
+
         self.score = 0
         self.steps = 0
         self.collision = False
@@ -67,6 +83,11 @@ class VisualGridHuntGame:
             self.score -= 5
         else:
             self.agent_pos = new_pos
+
+        # Step 2.3: Modifying Action Execution & Visual Rendering (execute_action & draw_grid)
+        # Check if stepping on toxic traps
+        if tuple(self.agent_pos) in self.toxic_traps:
+            self.score -= 15  # Penalty for stepping on a toxic trap
 
         tuple_pos = tuple(self.agent_pos)
         if tuple_pos in self.food_positions:
@@ -145,6 +166,16 @@ class GridGameGUI:
             y1 = (self.env.height - 1 - fy) * self.cell_size + offset
             self.canvas.create_oval(x1, y1, x1 + self.cell_size * 0.5, y1 + self.cell_size * 0.5, fill="#f59e0b",
                                     outline="#d97706")
+
+        # Step 2.3: Modifying Action Execution & Visual Rendering (execute_action & draw_grid)
+        # Render toxic traps as purple shapes
+        for tx, ty in self.env.toxic_traps:
+            offset = self.cell_size * 0.2
+            x1 = tx * self.cell_size + offset
+            y1 = (self.env.height - 1 - ty) * self.cell_size + offset
+            self.canvas.create_polygon(x1 + self.cell_size * 0.3, y1, x1 + self.cell_size * 0.6, y1 + self.cell_size * 0.3,
+                                      x1 + self.cell_size * 0.3, y1 + self.cell_size * 0.6, x1, y1 + self.cell_size * 0.3,
+                                      fill="#a855f7", outline="#7e22ce")
 
         for ox, oy in self.env.opponents:
             offset = self.cell_size * 0.2
